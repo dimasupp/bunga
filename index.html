@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Bunga 🤍</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body {
+            background-image: url('wallpaper-kamu.jpg');
+            background-color: #050505; 
+            background-size: cover; background-position: center; background-attachment: fixed;
+            height: 100vh; width: 100vw; overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+            color: #fff; -webkit-font-smoothing: antialiased;
+        }
+
+        .bg-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 0, 0, 0.7); z-index: 1; transition: 1.5s ease; pointer-events: none;
+        }
+        body.cinematic .bg-overlay { background: rgba(5, 5, 10, 0.95); }
+
+        #fireworksCanvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; opacity: 0; transition: opacity 1.5s; }
+        body.cinematic #fireworksCanvas { opacity: 1; }
+
+        /* =======================================================
+           1. LAYAR BUKA KUNCI (MENGGUNAKAN NATIVE BUTTON)
+           ======================================================= */
+        #startOverlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 99999;
+            background: rgba(5, 5, 8, 0.95); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; cursor: pointer; transition: opacity 1s ease;
+            border: none; outline: none; padding: 0; margin: 0;
+        }
+        .start-content i { font-size: 60px; color: #dfb189; animation: pulse 1.5s infinite; margin-bottom: 20px; display: inline-block;}
+        .start-content h2 { font-size: clamp(20px, 5vw, 28px); font-weight: 700; color: #fff; margin-bottom: 10px; letter-spacing: 2px; font-family: 'Plus Jakarta Sans', sans-serif;}
+        .start-content p { font-size: clamp(12px, 3vw, 15px); color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 3px; font-family: 'Plus Jakarta Sans', sans-serif;}
+        @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.1); opacity: 0.7; } }
+
+        /* --- 2. LOCK SCREEN --- */
+        #lockScreen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 9999; padding: 20px; opacity: 0; pointer-events: none;
+            transition: opacity 1s ease, transform 1s ease; transform: scale(1.05);
+        }
+        .avatar {
+            width: clamp(100px, 15vw, 140px); height: clamp(100px, 15vw, 140px); border-radius: 50%;
+            background-image: url('foto-pacar.jpg'); background-size: cover; background-position: center;
+            margin-bottom: 25px; border: 3px solid rgba(255, 255, 255, 0.2); box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+        }
+        .login-name { font-size: clamp(22px, 5vw, 28px); font-weight: 700; margin-bottom: 30px; letter-spacing: 2px; text-transform: uppercase; text-shadow: 0 4px 10px rgba(0,0,0,0.5);}
+        .input-group { position: relative; width: 100%; max-width: 320px; }
+        .password-input {
+            width: 100%; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 16px 50px 16px 20px; border-radius: 50px; color: #fff; font-size: 16px; text-align: center;
+            letter-spacing: 5px; outline: none; transition: 0.3s; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        }
+        .password-input:focus { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.6); }
+        .password-input::placeholder { letter-spacing: normal; color: rgba(255,255,255,0.5); font-size: 14px; }
+        .btn-submit {
+            position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+            background: #fff; color: #000; border: none; width: 38px; height: 38px; border-radius: 50%;
+            cursor: pointer; font-size: 18px; transition: 0.3s; display: flex; align-items: center; justify-content: center;
+        }
+        .btn-submit:hover { transform: translateY(-50%) scale(1.1); background: #dfb189; color: #fff;}
+        .hint { margin-top: 20px; font-size: clamp(11px, 2.5vw, 13px); color: rgba(255, 255, 255, 0.7); letter-spacing: 1px; text-align: center; text-shadow: 0 2px 4px rgba(0,0,0,0.5);}
+        .error-msg { color: #ff758c; font-size: 14px; margin-top: 15px; display: none; font-weight: 600; }
+
+        /* --- 3. MAIN APP (FULLY RESPONSIVE) --- */
+        #mainApp {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; 
+            display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none;
+            transition: opacity 1s ease;
+        }
+
+        .panel {
+            position: absolute; width: clamp(300px, 90vw, 800px); height: clamp(450px, 80vh, 750px);
+            background: rgba(20, 20, 20, 0.7); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 30px;
+            padding: clamp(20px, 4vw, 40px); display: flex; flex-direction: column;
+            transform: translateY(100px); opacity: 0; pointer-events: none;
+            transition: all 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+        }
+        .panel.active { transform: translateY(0); opacity: 1; pointer-events: auto; }
+
+        #panelKado { background: transparent; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .panel-title { font-size: clamp(15px, 3vw, 20px); font-weight: 700; letter-spacing: 1px; color: #dfb189; text-transform: uppercase; }
+        .btn-close { background: rgba(255,255,255,0.15); border: none; color: #fff; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 18px; transition: 0.3s; z-index: 20; display: flex; align-items: center; justify-content: center;}
+        .btn-close:hover { background: #ff758c; transform: rotate(90deg); }
+
+        .panel-content { flex-grow: 1; overflow-y: auto; padding-right: 8px; }
+        .panel-content::-webkit-scrollbar { width: 5px; }
+        .panel-content::-webkit-scrollbar-thumb { background: rgba(223, 177, 137, 0.5); border-radius: 10px; }
+
+        .text-body { font-size: clamp(15px, 2.6vw, 18px); line-height: 2.0; color: rgba(255,255,255,0.95); margin-bottom: 22px; font-weight: 400; text-align: justify; }
+        .text-highlight { color: #dfb189; font-weight: 700; }
+
+        .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+        .gal-item { border-radius: 15px; overflow: hidden; position: relative; aspect-ratio: 4/5; box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        .gal-item:nth-child(2n) { margin-top: 0; }
+        .gal-item img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; filter: brightness(0.85); }
+        .gal-item:hover img { transform: scale(1.1); filter: brightness(1); }
+        .gal-caption { position: absolute; bottom: 0; left: 0; width: 100%; background: linear-gradient(transparent, rgba(0,0,0,0.9)); padding: 20px 10px 10px; color: #fff; font-size: clamp(11px, 2vw, 13px); font-weight: 600; text-align: center; transform: translateY(100%); transition: 0.3s; text-transform: uppercase;}
+        .gal-item:hover .gal-caption { transform: translateY(0); }
+
+        .bday-container { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+        .bday-title { font-size: clamp(32px, 8vw, 56px); font-weight: 800; background: linear-gradient(90deg, #dfb189, #fff, #dfb189); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; filter: drop-shadow(0 2px 10px rgba(0,0,0,0.8)); }
+        .bday-date { background: rgba(223, 177, 137, 0.25); border: 1px solid rgba(223, 177, 137, 0.5); padding: 5px 20px; border-radius: 20px; font-size: clamp(12px, 2.5vw, 15px); letter-spacing: 3px; color: #dfb189; margin-bottom: 40px; backdrop-filter: blur(5px); font-weight: 600;}
+        
+        .typewriter-box { 
+            background: rgba(10, 10, 15, 0.75); 
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-radius: 18px; padding: clamp(20px, 4vw, 35px); width: 100%; max-width: 600px; min-height: 120px; 
+            border: 1px solid rgba(223, 177, 137, 0.3); text-align: center; 
+            line-height: 1.8; box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+        }
+        #typewriterText { color: #ffffff; font-size: clamp(15px, 3vw, 18px); font-weight: 500; text-shadow: 0 2px 5px rgba(0,0,0,1); }
+        .typewriter-box::after { content: '|'; animation: blink 1s infinite; color: #dfb189; font-weight: bold; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .bottom-nav {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            width: clamp(300px, 80vw, 500px); justify-content: space-around;
+            background: rgba(20, 20, 20, 0.85); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255,255,255,0.15); border-radius: 40px; padding: 12px 20px;
+            display: flex; gap: 10px; z-index: 100; box-shadow: 0 20px 40px rgba(0,0,0,0.7);
+            transition: 0.5s;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: rgba(255,255,255,0.5); cursor: pointer; transition: 0.3s; padding: 5px;
+        }
+        .nav-item i { font-size: clamp(24px, 4vw, 28px); transition: 0.3s; }
+        .nav-item:hover, .nav-item.active { color: #fff; }
+        .nav-item:hover i, .nav-item.active i { color: #dfb189; transform: scale(1.15); }
+    </style>
+</head>
+<body>
+
+    <!-- AUDIO FILES -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="vnAudio" preload="auto">
+        <source src="vn-dimas.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="birthdayAudio" preload="auto">
+        <source src="dimass.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- LAYER AWAL DIBUAT JADI BUTTON ASLI -->
+    <button id="startOverlay" onclick="startExperience()">
+        <div class="start-content">
+            <i class="ri-fingerprint-line"></i>
+            <h2>Ada pesan untukmu</h2>
+            <p>Sentuh layar untuk membuka</p>
+        </div>
+    </button>
+
+    <!-- BACKGROUND & CANVAS -->
+    <div class="bg-overlay"></div>
+    <canvas id="fireworksCanvas"></canvas>
+
+    <!-- LOCK SCREEN -->
+    <div id="lockScreen">
+        <div class="avatar"></div>
+        <div class="login-name">Bunga 🤍</div>
+        <div class="input-group">
+            <input type="password" id="passInput" class="password-input" placeholder="Password" autocomplete="off">
+            <button class="btn-submit" onclick="checkPassword()"><i class="ri-arrow-right-s-line"></i></button>
+        </div>
+        <div class="hint">Hint: 4 digit tanggal dan bulan lahirmu</div>
+        <div class="error-msg" id="errorMsg">Password salah. Coba lagi!</div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="mainApp">
+
+        <!-- PANEL 1: SURAT -->
+        <div class="panel" id="panelSurat">
+            <div class="panel-header">
+                <div class="panel-title"><i class="ri-mail-heart-line"></i> Surat Untukmu</div>
+                <button class="btn-close" onclick="closeAllPanels()"><i class="ri-close-line"></i></button>
+            </div>
+            <div class="panel-content">
+                <p class="text-body">Dear Bunga,</p>
+                <p class="text-body">Makasih udah mau bertahan sama aku selama ini dan selalu ada buat aku. Aku sayang banget sama kamu, sayang. Aku harap kita bener-bener sampai nikah ya 🤍</p>
+                <p class="text-body">Tunggu aku beli motor, aku bakal kesana ketemu kamu. Seperti yang kamu bilang, kamu mau <span class="text-highlight">touring</span> ya. Aku punya banyak plan buat jalan sama kamu nanti. Semoga kamu dan aku bisa sampai nikah nanti ya, sayang.</p>
+                <p class="text-body">Harapan aku, kamu terus sabar sama aku. Kalau kamu tidak suka dengan sifat atau teman-temanku, bilang ke aku, jangan dipendam sendiri ya sayang. Kita itu dua manusia berbeda tubuh dan pikiran, semoga kita terus saling mengerti dan saling memaafkan ya.</p>
+                <p class="text-body">Dan jika berantem, salah satu dari kita harus menurunkan ego kita masing-masing. Ada kalanya aku yang nurunin ego, ada juga kalanya kamu yang harus menurunkan ego. Aku harap kita bisa ya sayang. Aku sayang banget sama kamu, Bunga 🤍</p>
+            </div>
+        </div>
+
+        <!-- PANEL 2: GALERI -->
+        <div class="panel" id="panelGaleri">
+            <div class="panel-header">
+                <div class="panel-title"><i class="ri-gallery-line"></i> Moments</div>
+                <button class="btn-close" onclick="closeAllPanels()"><i class="ri-close-line"></i></button>
+            </div>
+            <div class="panel-content">
+                <div class="gallery">
+                    <div class="gal-item"><img src="foto1.jpg" alt="Foto 1"><div class="gal-caption">Bidadari kecilku</div></div>
+                    <div class="gal-item"><img src="foto2.jpg" alt="Foto 2"><div class="gal-caption">Kamu Potong Poni</div></div>
+                    <div class="gal-item"><img src="foto3.jpg" alt="Foto 3"><div class="gal-caption">Nahan Salting</div></div>
+                    <div class="gal-item"><img src="foto4.jpg" alt="Foto 4"><div class="gal-caption">Waktu Kamu Sakit</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 3: ULANG TAHUN -->
+        <div class="panel" id="panelKado">
+            <div class="panel-header" style="border:none;">
+                <div class="panel-title"></div>
+                <button class="btn-close" onclick="closeAllPanels()"><i class="ri-close-line"></i></button>
+            </div>
+            <div class="panel-content bday-container" style="padding-top:0;">
+                <h1 class="bday-title">Happy Birthday</h1>
+                <div class="bday-date">25 JULY</div>
+                <div class="typewriter-box">
+                    <span id="typewriterText"></span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- BOTTOM NAVIGATION (DOCK) -->
+    <div class="bottom-nav" id="bottomNav" style="opacity: 0; pointer-events: none;">
+        <div class="nav-item" onclick="openPanel('panelSurat', this)" title="Surat">
+            <i class="ri-mail-unread-fill"></i>
+        </div>
+        <div class="nav-item" onclick="openPanel('panelGaleri', this)" title="Memori">
+            <i class="ri-image-2-fill"></i>
+        </div>
+        <div class="nav-item" onclick="openPanel('panelKado', this)" title="Kado">
+            <i class="ri-gift-2-fill"></i>
+        </div>
+        <div class="nav-item" onclick="lockScreenApp()" title="Kunci">
+            <i class="ri-lock-fill"></i>
+        </div>
+    </div>
+
+    <script>
+        const correctPassword = "2507";
+        const startOverlay = document.getElementById('startOverlay');
+        const lockScreen = document.getElementById('lockScreen');
+        const mainApp = document.getElementById('mainApp');
+        const bottomNav = document.getElementById('bottomNav');
+        const passInput = document.getElementById('passInput');
+        const errorMsg = document.getElementById('errorMsg');
+        const bgMusic = document.getElementById('bgMusic');
+        const vnAudio = document.getElementById('vnAudio');
+        const birthdayAudio = document.getElementById('birthdayAudio');
+
+        let audioContext = null;
+        let fallbackMusicTimer = null;
+
+        function startFallbackMusic() {
+            if (audioContext) return;
+
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+
+            audioContext = new AudioContextClass();
+            const masterGain = audioContext.createGain();
+            masterGain.gain.value = 0.03;
+            masterGain.connect(audioContext.destination);
+
+            const melody = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 261.63];
+            let currentNote = 0;
+
+            function playNextNote() {
+                if (!audioContext) return;
+
+                const oscillator = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(melody[currentNote], audioContext.currentTime);
+                gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
+                gain.gain.linearRampToValueAtTime(0.05, audioContext.currentTime + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.45);
+
+                oscillator.connect(gain);
+                gain.connect(masterGain);
+
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+
+                currentNote = (currentNote + 1) % melody.length;
+                fallbackMusicTimer = window.setTimeout(playNextNote, 500);
+            }
+
+            playNextNote();
+        }
+
+        function stopFallbackMusic() {
+            if (fallbackMusicTimer) {
+                clearTimeout(fallbackMusicTimer);
+                fallbackMusicTimer = null;
+            }
+            if (audioContext) {
+                audioContext.close().catch(() => {});
+                audioContext = null;
+            }
+        }
+
+        function playBackgroundMusic() {
+            bgMusic.currentTime = 0;
+            bgMusic.volume = 0.5;
+
+            const tryPlay = () => {
+                const playPromise = bgMusic.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    playPromise.then(() => {
+                        stopFallbackMusic();
+                    }).catch((error) => {
+                        console.log('Audio belum siap, mencoba lagi...', error);
+                        setTimeout(() => {
+                            const retryPromise = bgMusic.play();
+                            if (retryPromise && typeof retryPromise.then === 'function') {
+                                retryPromise.then(() => stopFallbackMusic()).catch(() => startFallbackMusic());
+                            } else {
+                                startFallbackMusic();
+                            }
+                        }, 300);
+                    });
+                } else {
+                    startFallbackMusic();
+                }
+            };
+
+            if (bgMusic.readyState >= 2) {
+                tryPlay();
+            } else {
+                bgMusic.addEventListener('canplaythrough', tryPlay, { once: true });
+                bgMusic.addEventListener('loadedmetadata', tryPlay, { once: true });
+            }
+        }
+
+        bgMusic.addEventListener('error', () => {
+            startFallbackMusic();
+        });
+
+        // --- FUNGSI AUDIO YANG SUDAH DIPERBAIKI LOGIKANYA ---
+        function startExperience() {
+            // 1. Sembunyikan layarnya LANGSUNG, terlepas dari lagunya jalan atau error
+            startOverlay.style.opacity = '0';
+            setTimeout(() => {
+                startOverlay.style.display = 'none';
+                lockScreen.style.opacity = '1';
+                lockScreen.style.pointerEvents = 'auto';
+                lockScreen.style.transform = 'scale(1)';
+                passInput.focus();
+            }, 800);
+
+            // 2. Coba nyalakan lagunya setelah interaksi pengguna
+            setTimeout(() => {
+                playBackgroundMusic();
+            }, 200);
+        }
+
+        // --- SISTEM TYPEWRITER ---
+        const textToType = "haloo sayaang selamat ulangh tahuun yaa sayaang, semoga kamu makin sabaar sama akuu, semoga kita bisaa teruus sampaii nikaah., dan aku harap semogaa segalaa keinginan kamuu, impiaan kamu semuanya terwujud di tahun ini. mmmm aku haraap kamu sehat teruss dan makasih udah ada di hidupkuu, okeey ? papaaay sayaang wopyuu, aku selalu dukung kamu dan selalu ada buat kamu PAPAAAY";
+        let typeIndex = 0; let typingTimeout;
+        
+        function startTypewriter() {
+            document.getElementById('typewriterText').innerHTML = "";
+            typeIndex = 0;
+            function type() {
+                if (typeIndex < textToType.length) {
+                    document.getElementById('typewriterText').innerHTML += textToType.charAt(typeIndex);
+                    typeIndex++;
+                    typingTimeout = setTimeout(type, 90); 
+                }
+            }
+            type();
+        }
+        function stopTypewriter() { clearTimeout(typingTimeout); document.getElementById('typewriterText').innerHTML = ""; }
+
+        // --- CANVAS FIREWORKS ---
+        const fwCanvas = document.getElementById('fireworksCanvas');
+        const fCtx = fwCanvas.getContext('2d');
+        let fwWidth, fwHeight, fireworks = [], particles = [];
+
+        function resizeFwCanvas() { 
+            fwWidth = fwCanvas.width = window.innerWidth; 
+            fwHeight = fwCanvas.height = window.innerHeight; 
+        }
+        window.addEventListener('resize', resizeFwCanvas); resizeFwCanvas();
+
+        class Firework {
+            constructor() {
+                this.x = Math.random() * fwWidth; this.y = fwHeight;
+                this.targetY = Math.random() * (fwHeight / 2) + 50;
+                this.speed = Math.random() * 3 + 4;
+                this.angle = Math.atan2(this.targetY - this.y, (fwWidth/2) - this.x) + (Math.random()-0.5);
+                this.vx = Math.cos(this.angle) * this.speed; this.vy = -Math.abs(Math.sin(this.angle) * this.speed);
+                this.trail = []; this.color = Math.random() > 0.5 ? '223, 177, 137' : '255, 255, 255';
+            }
+            update() {
+                this.trail.push({x: this.x, y: this.y}); if(this.trail.length > 5) this.trail.shift();
+                this.x += this.vx; this.y += this.vy;
+                if(this.vy >= 0 || this.y <= this.targetY) { this.explode(); return false; } return true;
+            }
+            draw() {
+                fCtx.beginPath(); fCtx.moveTo(this.trail[0].x, this.trail[0].y); fCtx.lineTo(this.x, this.y);
+                fCtx.strokeStyle = `rgba(${this.color}, 1)`; fCtx.lineWidth = 2; fCtx.stroke();
+            }
+            explode() { for(let i=0; i<60; i++) particles.push(new Particle(this.x, this.y, this.color)); }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y; this.color = color;
+                const angle = Math.random() * Math.PI * 2; const speed = Math.random() * 5 + 1;
+                this.vx = Math.cos(angle) * speed; this.vy = Math.sin(angle) * speed;
+                this.life = 1; this.decay = Math.random() * 0.02 + 0.015;
+            }
+            update() { this.vy += 0.05; this.x += this.vx; this.y += this.vy; this.life -= this.decay; return this.life > 0; }
+            draw() {
+                fCtx.beginPath(); fCtx.arc(this.x, this.y, 2, 0, Math.PI*2);
+                fCtx.fillStyle = `rgba(${this.color}, ${this.life})`; fCtx.fill();
+            }
+        }
+
+        let fwAnimationId;
+        function animateFireworks() {
+            fCtx.fillStyle = 'rgba(0, 0, 0, 0.2)'; fCtx.fillRect(0, 0, fwWidth, fwHeight);
+            if(Math.random() < 0.05) fireworks.push(new Firework());
+            fireworks = fireworks.filter(fw => { fw.draw(); return fw.update(); });
+            particles = particles.filter(p => { p.draw(); return p.update(); });
+            fwAnimationId = requestAnimationFrame(animateFireworks);
+        }
+
+        // --- LOGIN SYSTEM ---
+        function checkPassword() {
+            if (passInput.value === correctPassword) {
+                errorMsg.style.display = 'none'; 
+                lockScreen.style.transform = 'scale(1.1)'; lockScreen.style.opacity = '0';
+                passInput.blur();
+                
+                setTimeout(() => {
+                    lockScreen.style.display = 'none'; 
+                    mainApp.style.opacity = '1'; mainApp.style.pointerEvents = 'auto';
+                    bottomNav.style.opacity = '1'; bottomNav.style.pointerEvents = 'auto';
+                }, 800);
+            } else {
+                errorMsg.style.display = 'block'; passInput.value = ''; passInput.focus();
+            }
+        }
+        passInput.addEventListener("keypress", (e) => { if (e.key === "Enter") { e.preventDefault(); checkPassword(); }});
+
+        function lockScreenApp() {
+            closeAllPanels();
+            mainApp.style.opacity = '0'; mainApp.style.pointerEvents = 'none';
+            bottomNav.style.opacity = '0'; bottomNav.style.pointerEvents = 'none';
+            passInput.value = ''; 
+            
+            setTimeout(() => { 
+                lockScreen.style.display = 'flex'; void lockScreen.offsetWidth; 
+                lockScreen.style.transform = 'scale(1)'; lockScreen.style.opacity = '1'; 
+                lockScreen.style.pointerEvents = 'auto';
+            }, 500);
+        }
+
+        // --- APP NAVIGATION ---
+        function closeAllPanels() {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.body.classList.remove('cinematic');
+            vnAudio.pause();
+            birthdayAudio.pause();
+            birthdayAudio.currentTime = 0;
+            bgMusic.volume = 0.5; // Kembalikan volume musik ke normal
+            stopTypewriter(); cancelAnimationFrame(fwAnimationId); fCtx.clearRect(0, 0, fwWidth, fwHeight);
+        }
+
+        function playBirthdaySound() {
+            bgMusic.volume = 0.1;
+            birthdayAudio.src = 'dimass.mp3';
+            birthdayAudio.load();
+            birthdayAudio.volume = 1.0;
+            birthdayAudio.currentTime = 0;
+
+            const playBirthday = birthdayAudio.play();
+            if (playBirthday !== undefined) {
+                playBirthday.then(() => {
+                    birthdayAudio.volume = 1.0;
+                }).catch(error => {
+                    console.log('Birthday audio diblokir, mencoba lagi...', error);
+                    setTimeout(() => {
+                        birthdayAudio.play().catch(() => {});
+                    }, 300);
+                });
+            }
+        }
+
+        function openPanel(panelId, navEl) {
+            closeAllPanels();
+            document.getElementById(panelId).classList.add('active');
+            navEl.classList.add('active');
+
+            if(panelId === 'panelKado') {
+                document.body.classList.add('cinematic');
+
+                bgMusic.volume = 0.1;
+                vnAudio.currentTime = 0;
+
+                let playVN = vnAudio.play();
+                if (playVN !== undefined) {
+                    playVN.catch(error => {
+                        console.log('VN Audio diblokir.', error);
+                    });
+                }
+
+                playBirthdaySound();
+                
+                startTypewriter();
+                fireworks = []; particles = []; animateFireworks();
+            }
+        }
+    </script>
+</body>
+</html>
